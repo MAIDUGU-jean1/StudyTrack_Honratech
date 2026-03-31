@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+langchain_classic
+langchain-google-genai
+pypdf
+python-dotenv
+requests
+langchain-community
+
+  
