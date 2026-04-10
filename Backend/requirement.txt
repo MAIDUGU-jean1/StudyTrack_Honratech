@@ -6,5 +6,5 @@ pypdf
 python-dotenv
 requests
 langchain-community
-
-  
+crewai
+crewai-tools
