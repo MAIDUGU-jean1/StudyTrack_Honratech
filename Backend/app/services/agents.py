@@ -1,14 +1,13 @@
 from crewai import Agent, LLM
 from app.config import settings
-import os
-
-# Litellm (which CrewAI uses under the hood) expects GEMINI_API_KEY
-if settings.GOOGLE_API_KEY:
-    os.environ["GEMINI_API_KEY"] = settings.GOOGLE_API_KEY
 
 def get_llm():
-    # Using LiteLLM's standard format for Gemini models.
-    return LLM(model="gemini/gemini-1.5-flash", temperature=0.7)
+    # Pass the API key explicitly to avoid any environment variable conflicts or parsing bugs
+    return LLM(
+        model="gemini/gemini-1.5-flash-latest",
+        temperature=0.7,
+        api_key=settings.GOOGLE_API_KEY
+    )
 
 def create_research_agent():
     return Agent(
