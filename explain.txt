@@ -1,0 +1,556 @@
+STUDYTRACK PROJECT EXPLANATION
+
+1. What this project is
+
+This project is an AI-powered study assistant.
+
+Its goal is simple:
+the user gives the app a study topic, and the app uses AI to produce:
+
+- a detailed explanation
+- a simplified summary
+- a short quiz
+
+So if a user enters something like "photosynthesis", the system is designed to:
+
+1. research and explain photosynthesis in detail
+2. simplify that explanation for easier learning
+3. create quiz questions to test understanding
+
+In very simple words:
+this project is trying to behave like a digital tutor.
+
+
+2. The big idea behind the app
+
+This project is split into 2 main parts:
+
+- Backend
+- Frontend
+
+Think of it like this:
+
+- The frontend is what the user sees and clicks
+- The backend is the brain that processes the request
+
+In this project, the backend is the part that is really doing the main job.
+The frontend still looks like a starter template and is not yet connected to the backend.
+
+
+3. The tech stack in beginner language
+
+Here are the main tools used in this project:
+
+- Python
+  The programming language used for the backend.
+
+- FastAPI
+  A Python framework used to create web APIs.
+  An API is a way for one program to talk to another.
+
+- React
+  A JavaScript library used to build the frontend user interface.
+
+- Vite
+  A tool that helps run and build the React frontend quickly.
+
+- CrewAI
+  A framework for building multiple AI agents that can work together.
+
+- Gemini
+  The AI model being used through a Google API key.
+
+- Pydantic
+  Used to define and validate the shape of data coming in and out of the backend.
+
+- dotenv
+  Used to load secret values like API keys from a `.env` file.
+
+
+4. Folder structure and what each part means
+
+At the top level, this project has 2 important folders:
+
+- `Backend/`
+- `frontend/`
+
+
+5. Backend overview
+
+The backend folder contains the Python API and the AI workflow.
+
+Important files:
+
+- `Backend/app/main.py`
+  Starts the FastAPI app.
+
+- `Backend/app/config.py`
+  Loads the environment variables, especially the Google API key.
+
+- `Backend/app/route/study.py`
+  Defines the API route `/api/study`.
+
+- `Backend/app/model/study_models.py`
+  Defines the input and output data structure.
+
+- `Backend/app/services/agents.py`
+  Creates the AI agents.
+
+- `Backend/app/services/tasks.py`
+  Defines what each AI agent is supposed to do.
+
+- `Backend/app/services/crew.py`
+  Connects the agents and tasks into one workflow.
+
+- `Backend/requirement.txt`
+  Lists Python packages the backend needs.
+
+- `Backend/.env`
+  Stores environment variables such as API keys.
+
+- `Backend/example.env`
+  A sample environment file to show what values are expected.
+
+
+6. Frontend overview
+
+The frontend folder contains the React app.
+
+Important files:
+
+- `frontend/src/main.jsx`
+  Entry point for the React app.
+
+- `frontend/src/App.jsx`
+  Main page component.
+
+- `frontend/src/App.css`
+  Styles for the main page.
+
+- `frontend/src/index.css`
+  Global styles.
+
+- `frontend/package.json`
+  Lists frontend dependencies and scripts.
+
+Important truth:
+the frontend is still mostly the default Vite starter page.
+It currently shows a demo counter and documentation links.
+It does not yet send study topics to the backend.
+
+
+7. What happens when the backend starts
+
+The main backend file is `Backend/app/main.py`.
+
+This file does a few important things:
+
+1. creates the FastAPI application
+2. enables CORS
+3. adds the study router
+4. creates a simple root route `/`
+
+CORS means the backend allows requests from another app such as the frontend.
+Right now it allows all origins using `allow_origins=["*"]`.
+That is okay for development, but it is not ideal for production security.
+
+The root route `/` returns a message telling you the backend is running.
+
+
+8. The main API endpoint
+
+The most important route is in `Backend/app/route/study.py`.
+
+It creates:
+
+- `POST /api/study`
+
+This endpoint expects the user to send JSON like this:
+
+{
+  "topic": "Photosynthesis"
+}
+
+Then the route calls:
+
+- `run_study_crew(request.topic)`
+
+That function lives in `Backend/app/services/crew.py`.
+
+If everything works, the backend returns structured data containing:
+
+- the topic
+- a detailed explanation
+- a simplified summary
+- a quiz
+
+
+9. The data models
+
+The file `Backend/app/model/study_models.py` defines the shape of the data.
+
+There are 3 important models:
+
+- `TopicRequest`
+  This is the input model.
+  It expects one field: `topic`
+
+- `QuizQuestion`
+  This defines what one quiz question should look like:
+  question, options, correct answer, explanation
+
+- `StudyResult`
+  This is the output model.
+  It includes:
+  topic, detailed explanation, simplified summary, and quiz
+
+Why this matters:
+these models help keep the API organized and predictable.
+They make sure the backend knows what kind of data it should receive and return.
+
+
+10. The AI agents
+
+The file `Backend/app/services/agents.py` creates 3 AI agents.
+
+An agent is like a worker with a specific responsibility.
+
+This project uses:
+
+- Research Agent
+  Job: explain the topic in detail
+
+- Summarizer Agent
+  Job: simplify the explanation
+
+- Quiz Agent
+  Job: create multiple-choice questions
+
+All of them use the same LLM setup from `get_llm()`.
+
+That setup uses:
+
+- model: `gemini/gemini-1.5-flash-latest`
+- temperature: `0.7`
+- API key from `GOOGLE_API_KEY`
+
+In beginner terms:
+
+- the model is the AI brain being called
+- the temperature controls how creative or varied the answers can be
+- the API key proves you are allowed to use the service
+
+
+11. The AI tasks
+
+The file `Backend/app/services/tasks.py` defines what each agent must do.
+
+There are 3 task creators:
+
+- `create_research_task(...)`
+- `create_summary_task(...)`
+- `create_quiz_task(...)`
+
+Each task gives the AI clear instructions.
+
+Examples:
+
+- The research task says to create a detailed markdown explanation
+- The summary task says to simplify the explanation
+- The quiz task says to return exactly 3 multiple-choice questions in JSON
+
+This is important because AI works better when instructions are specific.
+
+
+12. The crew workflow
+
+The file `Backend/app/services/crew.py` is the center of the project logic.
+
+This is where the full workflow happens.
+
+The function `run_study_crew(topic)` does this:
+
+1. creates the 3 agents
+2. creates the 3 tasks
+3. builds a Crew using those agents and tasks
+4. runs the tasks in sequence
+5. collects the output from each task
+6. parses the quiz JSON
+7. returns a `StudyResult`
+
+The process is sequential.
+That means task 1 runs first, then task 2, then task 3.
+
+So the pipeline is:
+
+topic -> research -> summary -> quiz -> final API response
+
+
+13. End-to-end flow from beginning to end
+
+Here is the complete app story in very simple steps:
+
+1. A user opens the app
+2. The frontend should collect a study topic from the user
+3. The frontend should send that topic to the backend using `POST /api/study`
+4. The backend route receives the topic
+5. The backend starts the CrewAI workflow
+6. The research agent writes a detailed explanation
+7. The summarizer agent creates a simpler version
+8. The quiz agent creates quiz questions
+9. The backend packages everything into one response
+10. The frontend should display the explanation, summary, and quiz to the user
+
+Important note:
+steps 2, 3, and 10 are not fully built in the current frontend.
+The backend logic exists, but the user interface is not finished yet.
+
+
+14. Environment variables and secrets
+
+The backend uses `Backend/app/config.py` to load environment variables.
+
+The main one actually used by the current code is:
+
+- `GOOGLE_API_KEY`
+
+The code strips spaces and quote marks from the value to avoid formatting issues.
+
+In `Backend/.env`, there are also:
+
+- `SERPER_API_KEY`
+- `OPENAI_API_KEY`
+
+But in the code you showed, those are not currently being used by the project logic.
+
+That means:
+
+- `GOOGLE_API_KEY` matters right now
+- the others look like placeholders for future work or experiments
+
+
+15. How the backend chooses the AI model
+
+Inside `agents.py`, the function `get_llm()` creates the language model object.
+
+It uses CrewAI's `LLM(...)` with:
+
+- Gemini model
+- API key
+- temperature setting
+
+Every agent calls this same helper.
+So all 3 agents share the same model connection.
+
+
+16. How quiz parsing works
+
+After the crew finishes, the backend tries to read the quiz output as JSON.
+
+Why?
+Because the quiz agent is told to return a JSON list.
+
+Sometimes AI models wrap JSON in markdown code blocks like:
+
+```json
+[ ... ]
+```
+
+So the code removes the markdown markers before calling `json.loads(...)`.
+
+If parsing fails, the backend does not crash at that exact step.
+Instead, it prints an error and uses:
+
+- `quiz_data = []`
+
+That means the response can still come back, but the quiz may be empty.
+
+This is a useful safety fallback, but it also shows that AI output is not always perfectly reliable.
+
+
+17. Important strengths of this project
+
+This project already has some good ideas:
+
+- clear backend structure
+- data models for clean API responses
+- separation of concerns
+- multi-agent workflow
+- environment variable handling
+- beginner-friendly backend flow
+
+Separation of concerns means different files have different responsibilities.
+That makes the project easier to understand and grow later.
+
+
+18. Important limitations and unfinished parts
+
+To understand this project well, you should also know what is not complete yet.
+
+- The frontend is still the Vite starter template
+- The frontend is not connected to `/api/study`
+- There is no visible form for entering a study topic
+- There is no UI for showing the backend results
+- Error handling is basic
+- The backend runs the AI call synchronously, so requests may take time
+- The backend allows all CORS origins, which is okay for development but weak for production
+- The quiz depends on the AI returning valid JSON
+
+This is very normal in an early-stage project.
+It looks like the backend idea is ahead of the frontend implementation.
+
+
+19. Files that look unused or experimental
+
+There are a few files and folders that do not seem to play a role in the main study flow right now:
+
+- `Backend/app/services/hello.py`
+- `Backend/app/chain/hello.py`
+- `Backend/app/model/hello.py`
+- `Backend/app/agents/`
+- `Backend/app/core/`
+
+These may be test files, placeholders, or early experiments.
+
+That is common in projects.
+Not every file in a codebase is always active.
+
+
+20. How to run the backend
+
+A simple beginner-friendly way is:
+
+1. open a terminal
+2. go into the backend folder
+3. activate the virtual environment if needed
+4. install dependencies
+5. add your Google API key to `.env`
+6. start the FastAPI server
+
+Typical commands:
+
+From `Backend/`:
+
+`pip install -r requirement.txt`
+
+`uvicorn app.main:app --reload`
+
+Then open:
+
+- `http://127.0.0.1:8000/`
+- `http://127.0.0.1:8000/docs`
+
+`/docs` is especially useful because FastAPI automatically creates Swagger documentation for testing the API in the browser.
+
+
+21. How to run the frontend
+
+From `frontend/`:
+
+`npm install`
+
+`npm run dev`
+
+Then Vite will usually give you a local URL such as:
+
+- `http://localhost:5173`
+
+At the moment, this frontend will open, but it will show the starter React/Vite page rather than the real study assistant UI.
+
+
+22. What a real finished version of this app would do
+
+If this project is completed, the expected user experience would be:
+
+1. user opens the frontend
+2. user types a topic
+3. user clicks a button like "Generate Study Guide"
+4. frontend sends the topic to the backend
+5. backend runs the AI crew
+6. frontend receives the result
+7. frontend displays:
+   detailed explanation
+   simple summary
+   quiz questions
+
+That is the product vision this codebase is moving toward.
+
+
+23. A beginner mental model of the architecture
+
+Use this simple analogy:
+
+- React frontend = the receptionist
+- FastAPI backend = the office manager
+- CrewAI agents = specialist workers
+- Gemini = the knowledge engine they use
+- Pydantic models = forms that keep information neat
+- `.env` file = locked drawer for secret keys
+
+Flow:
+
+user asks receptionist -> receptionist tells office manager -> office manager assigns specialist workers -> workers produce results -> office manager packages results -> receptionist shows results to user
+
+
+24. Why the project is called a multi-agent app
+
+It is called multi-agent because it does not use one single AI prompt for everything.
+
+Instead, it divides the job into roles:
+
+- one agent researches
+- one agent simplifies
+- one agent quizzes
+
+This is useful because it gives the system structure.
+Each agent has a focused job instead of trying to do everything at once.
+
+
+25. What you should understand as a beginner
+
+If you are new to tech, these are the most important lessons from this project:
+
+- A full-stack app usually has a frontend and a backend
+- The frontend shows information to users
+- The backend handles logic and data processing
+- APIs are how frontend and backend communicate
+- Environment variables store secrets like API keys
+- Models define the shape of data
+- Services contain business logic
+- AI apps still need normal software structure
+- A project can be partly complete and still be valuable
+
+
+26. If you want to improve this project next
+
+The most logical next steps would be:
+
+1. build a real study form in `frontend/src/App.jsx`
+2. call `POST /api/study` from the frontend
+3. display the explanation, summary, and quiz nicely
+4. add loading and error states
+5. improve backend validation and logging
+6. tighten CORS settings for production
+7. make quiz parsing more robust
+
+
+27. Final summary
+
+This project is an AI Study Assistant.
+
+The backend is the strongest and most complete part of the project.
+It already has a clear flow:
+
+- receive topic
+- run AI agents
+- return explanation, summary, and quiz
+
+The frontend exists, but it is still a starter template and not yet wired into the backend.
+
+So the truth about the project right now is:
+
+- the core idea is good
+- the backend structure is solid for a beginner project
+- the main missing piece is the real frontend experience
+
+If you understand that, then you already understand the heart of this codebase.
