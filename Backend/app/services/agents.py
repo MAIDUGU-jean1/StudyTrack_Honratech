@@ -4,7 +4,7 @@ from app.config import settings
 def get_llm():
     # Pass the API key explicitly to avoid any environment variable conflicts or parsing bugs
     return LLM(
-        model="gemini/gemini-1.5-flash-latest",
+        model="gemini/gemini-2.5-flash",
         temperature=0.7,
         api_key=settings.GOOGLE_API_KEY
     )
